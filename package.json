@@ -1,0 +1,17 @@
+{
+  "name": "message-board",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --check server.js && node --check src/app.js && node --check src/routes/configRoutes.js && node --check src/routes/messageRoutes.js && node --check src/services/deleteAuthorization.js && node --check src/services/messageStore.js && node --check src/validation/messageValidation.js && node --check public/app.js && node scripts/smoke-test.js",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>留言板</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="board">
+    <header class="board-header">
+      <p class="eyebrow">Message Board</p>
+      <h1>留言板</h1>
+    </header>
+
+    <section class="composer" aria-labelledby="composerTitle">
+      <h2 id="composerTitle">发布留言</h2>
+
+      <form id="messageForm" class="message-form" novalidate>
+        <div class="field-group">
+          <label for="nicknameInput">昵称</label>
+          <input
+            id="nicknameInput"
+            name="nickname"
+            type="text"
+            maxlength="20"
+            placeholder="例如：小李"
+            autocomplete="name"
+            required
+          />
+          <p id="nicknameError" class="field-error" aria-live="polite"></p>
+        </div>
+
+        <div class="field-group">
+          <label for="contentInput">留言</label>
+          <textarea
+            id="contentInput"
+            name="content"
+            maxlength="200"
+            rows="5"
+            placeholder="写下你的留言"
+            required
+          ></textarea>
+          <div class="field-footer">
+            <p id="contentError" class="field-error" aria-live="polite"></p>
+            <span id="contentCounter" class="counter">0 / 200</span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+          <button id="submitBtn" type="submit">发布</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="messages-panel" aria-labelledby="messagesTitle">
+      <div class="section-heading">
+        <h2 id="messagesTitle">所有留言</h2>
+        <span id="messageCount" class="message-count">0 条</span>
+      </div>
+
+      <p id="emptyState" class="empty-state" hidden>还没有留言。</p>
+      <ul id="messageList" class="message-list"></ul>
+    </section>
+  </main>
+
+  <dialog id="deleteConfirmDialog" class="delete-dialog" aria-labelledby="deleteDialogTitle">
+    <form id="deleteConfirmForm" class="delete-dialog-content" novalidate>
+      <h2 id="deleteDialogTitle">确认删除留言？</h2>
+      <p class="delete-dialog-text">删除后无法恢复，请确认这是你想删除的内容。</p>
+      <blockquote id="deletePreview" class="delete-preview"></blockquote>
+
+      <div id="deletePasscodeGroup" class="field-group" hidden>
+        <label for="deletePasscodeInput">删除口令</label>
+        <input
+          id="deletePasscodeInput"
+          name="deletePasscode"
+          type="password"
+          autocomplete="current-password"
+          placeholder="请输入管理员删除口令"
+        />
+        <p id="deletePasscodeError" class="field-error" aria-live="polite"></p>
+      </div>
+
+      <p id="deleteDialogMessage" class="form-message" role="status" aria-live="polite"></p>
+
+      <div class="dialog-actions">
+        <button id="cancelDeleteBtn" class="secondary-button" type="button">取消</button>
+        <button id="confirmDeleteBtn" class="danger-button" type="submit">确认删除</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
