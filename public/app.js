@@ -1,12 +1,37 @@
 const LIMITS = {
+  usernameMinLength: 3,
+  usernameMaxLength: 20,
   nicknameMaxLength: 20,
+  passwordMinLength: 6,
+  passwordMaxLength: 64,
   contentMaxLength: 200
 };
 
 const elements = {
+  guestAuth: document.getElementById("guestAuth"),
+  userPanel: document.getElementById("userPanel"),
+  showLoginBtn: document.getElementById("showLoginBtn"),
+  showRegisterBtn: document.getElementById("showRegisterBtn"),
+  loginForm: document.getElementById("loginForm"),
+  loginUsernameInput: document.getElementById("loginUsernameInput"),
+  loginPasswordInput: document.getElementById("loginPasswordInput"),
+  loginUsernameError: document.getElementById("loginUsernameError"),
+  loginPasswordError: document.getElementById("loginPasswordError"),
+  loginMessage: document.getElementById("loginMessage"),
+  loginBtn: document.getElementById("loginBtn"),
+  registerForm: document.getElementById("registerForm"),
+  registerUsernameInput: document.getElementById("registerUsernameInput"),
+  registerNicknameInput: document.getElementById("registerNicknameInput"),
+  registerPasswordInput: document.getElementById("registerPasswordInput"),
+  registerUsernameError: document.getElementById("registerUsernameError"),
+  registerNicknameError: document.getElementById("registerNicknameError"),
+  registerPasswordError: document.getElementById("registerPasswordError"),
+  registerMessage: document.getElementById("registerMessage"),
+  registerBtn: document.getElementById("registerBtn"),
+  currentUserNickname: document.getElementById("currentUserNickname"),
+  currentUsername: document.getElementById("currentUsername"),
+  logoutBtn: document.getElementById("logoutBtn"),
   form: document.getElementById("messageForm"),
-  nicknameInput: document.getElementById("nicknameInput"),
-  nicknameError: document.getElementById("nicknameError"),
   contentInput: document.getElementById("contentInput"),
   contentError: document.getElementById("contentError"),
   contentCounter: document.getElementById("contentCounter"),
@@ -18,23 +43,51 @@ const elements = {
   deleteDialog: document.getElementById("deleteConfirmDialog"),
   deleteConfirmForm: document.getElementById("deleteConfirmForm"),
   deletePreview: document.getElementById("deletePreview"),
-  deletePasscodeGroup: document.getElementById("deletePasscodeGroup"),
-  deletePasscodeInput: document.getElementById("deletePasscodeInput"),
-  deletePasscodeError: document.getElementById("deletePasscodeError"),
   deleteDialogMessage: document.getElementById("deleteDialogMessage"),
   cancelDeleteBtn: document.getElementById("cancelDeleteBtn"),
   confirmDeleteBtn: document.getElementById("confirmDeleteBtn")
 };
 
 const state = {
-  deleteRequiresPasscode: false,
-  configLoaded: false,
+  currentUser: null,
   pendingDelete: null
 };
 
 const api = {
-  async getConfig() {
-    const response = await fetch("/api/config");
+  async currentUser() {
+    const response = await fetch("/api/auth/me");
+    return parseJsonResponse(response);
+  },
+
+  async register(user) {
+    const response = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(user)
+    });
+
+    return parseJsonResponse(response);
+  },
+
+  async login(credentials) {
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(credentials)
+    });
+
+    return parseJsonResponse(response);
+  },
+
+  async logout() {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST"
+    });
+
     return parseJsonResponse(response);
   },
 
@@ -55,22 +108,20 @@ const api = {
     return parseJsonResponse(response);
   },
 
-  async deleteMessage(id, passcode) {
-    const headers = {};
-
-    if (passcode) {
-      headers["X-Delete-Passcode"] = passcode;
-    }
-
+  async deleteMessage(id) {
     const response = await fetch(`/api/messages/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers
+      method: "DELETE"
     });
 
     return parseJsonResponse(response);
   }
 };
 
+elements.showLoginBtn.addEventListener("click", () => switchAuthMode("login"));
+elements.showRegisterBtn.addEventListener("click", () => switchAuthMode("register"));
+elements.loginForm.addEventListener("submit", handleLogin);
+elements.registerForm.addEventListener("submit", handleRegister);
+elements.logoutBtn.addEventListener("click", handleLogout);
 elements.form.addEventListener("submit", handleSubmit);
 elements.contentInput.addEventListener("input", updateContentCounter);
 elements.messageList.addEventListener("click", handleMessageListClick);
@@ -78,18 +129,101 @@ elements.deleteConfirmForm.addEventListener("submit", handleDeleteConfirm);
 elements.cancelDeleteBtn.addEventListener("click", closeDeleteDialog);
 elements.deleteDialog.addEventListener("close", resetDeleteDialog);
 
-updateContentCounter();
-loadConfig();
-loadMessages();
+init();
 
-async function loadConfig() {
+async function init() {
+  updateContentCounter();
+
   try {
-    const config = await api.getConfig();
-    state.deleteRequiresPasscode = Boolean(config.deleteRequiresPasscode);
+    const data = await api.currentUser();
+    state.currentUser = data.user || null;
   } catch (error) {
-    state.deleteRequiresPasscode = false;
+    state.currentUser = null;
+  }
+
+  renderAuthState();
+  await loadMessages();
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+
+  const formData = {
+    username: elements.loginUsernameInput.value,
+    password: elements.loginPasswordInput.value
+  };
+  const validation = validateLogin(formData);
+
+  clearLoginErrors();
+
+  if (!validation.isValid) {
+    showLoginErrors(validation.errors);
+    return;
+  }
+
+  setAuthBusy("login", true);
+
+  try {
+    const data = await api.login(validation.value);
+    state.currentUser = data.user;
+    elements.loginPasswordInput.value = "";
+    showLoginMessage("", "");
+    renderAuthState();
+    await loadMessages();
+  } catch (error) {
+    showLoginErrors(error.errors || {});
+    showLoginMessage(error.message || "登录失败", "error");
   } finally {
-    state.configLoaded = true;
+    setAuthBusy("login", false);
+  }
+}
+
+async function handleRegister(event) {
+  event.preventDefault();
+
+  const formData = {
+    username: elements.registerUsernameInput.value,
+    nickname: elements.registerNicknameInput.value,
+    password: elements.registerPasswordInput.value
+  };
+  const validation = validateRegister(formData);
+
+  clearRegisterErrors();
+
+  if (!validation.isValid) {
+    showRegisterErrors(validation.errors);
+    return;
+  }
+
+  setAuthBusy("register", true);
+
+  try {
+    const data = await api.register(validation.value);
+    state.currentUser = data.user;
+    elements.registerPasswordInput.value = "";
+    showRegisterMessage("", "");
+    renderAuthState();
+    await loadMessages();
+  } catch (error) {
+    showRegisterErrors(error.errors || {});
+    showRegisterMessage(error.message || "注册失败", "error");
+  } finally {
+    setAuthBusy("register", false);
+  }
+}
+
+async function handleLogout() {
+  elements.logoutBtn.disabled = true;
+
+  try {
+    await api.logout();
+    state.currentUser = null;
+    renderAuthState();
+    await loadMessages();
+  } catch (error) {
+    showFormMessage(error.message || "退出失败", "error");
+  } finally {
+    elements.logoutBtn.disabled = false;
   }
 }
 
@@ -104,6 +238,11 @@ async function loadMessages() {
 
 async function handleSubmit(event) {
   event.preventDefault();
+
+  if (!state.currentUser) {
+    showFormMessage("请先登录后再发布留言", "error");
+    return;
+  }
 
   const formData = getFormData();
   const validation = validateMessage(formData);
@@ -132,7 +271,7 @@ async function handleSubmit(event) {
   }
 }
 
-async function handleMessageListClick(event) {
+function handleMessageListClick(event) {
   const deleteButton = event.target.closest("[data-action='delete-message']");
 
   if (!deleteButton) {
@@ -143,10 +282,6 @@ async function handleMessageListClick(event) {
 
   if (!messageItem) {
     return;
-  }
-
-  if (!state.configLoaded) {
-    await loadConfig();
   }
 
   openDeleteDialog(messageItem, deleteButton);
@@ -160,17 +295,7 @@ async function handleDeleteConfirm(event) {
     return;
   }
 
-  const passcode = elements.deletePasscodeInput.value;
-
-  clearDeleteDialogMessage();
-
-  if (state.deleteRequiresPasscode && !passcode) {
-    elements.deletePasscodeInput.setAttribute("aria-invalid", "true");
-    elements.deletePasscodeError.textContent = "请输入删除口令";
-    return;
-  }
-
-  await deletePendingMessage(passcode);
+  await deletePendingMessage();
 }
 
 function openDeleteDialog(messageItem, deleteButton) {
@@ -183,20 +308,11 @@ function openDeleteDialog(messageItem, deleteButton) {
   };
 
   elements.deletePreview.textContent = `${nickname}：${truncateText(content, 90)}`;
-  elements.deletePasscodeGroup.hidden = !state.deleteRequiresPasscode;
-  elements.deletePasscodeInput.required = state.deleteRequiresPasscode;
-  elements.deletePasscodeInput.value = "";
   clearDeleteDialogMessage();
 
   if (typeof elements.deleteDialog.showModal === "function") {
     elements.deleteDialog.showModal();
-
-    if (state.deleteRequiresPasscode) {
-      elements.deletePasscodeInput.focus();
-    } else {
-      elements.confirmDeleteBtn.focus();
-    }
-
+    elements.confirmDeleteBtn.focus();
     return;
   }
 
@@ -211,14 +327,10 @@ async function handleDeleteFallback() {
     return;
   }
 
-  const passcode = state.deleteRequiresPasscode
-    ? window.prompt("请输入删除口令") || ""
-    : "";
-
-  await deletePendingMessage(passcode);
+  await deletePendingMessage();
 }
 
-async function deletePendingMessage(passcode) {
+async function deletePendingMessage() {
   const pendingDelete = state.pendingDelete;
 
   if (!pendingDelete) {
@@ -229,17 +341,49 @@ async function deletePendingMessage(passcode) {
   pendingDelete.button.disabled = true;
 
   try {
-    await api.deleteMessage(pendingDelete.id, passcode);
+    await api.deleteMessage(pendingDelete.id);
     closeDeleteDialog();
     showFormMessage("留言已删除", "success");
     await loadMessages();
   } catch (error) {
     pendingDelete.button.disabled = false;
-    revealDeletePasscodeField(error);
     showDeleteDialogMessage(error.message || "删除留言失败", "error");
   } finally {
     setDeleteDialogBusy(false);
   }
+}
+
+function renderAuthState() {
+  const isLoggedIn = Boolean(state.currentUser);
+
+  elements.guestAuth.hidden = isLoggedIn;
+  elements.userPanel.hidden = !isLoggedIn;
+  elements.contentInput.disabled = !isLoggedIn;
+  elements.submitBtn.disabled = !isLoggedIn;
+
+  if (isLoggedIn) {
+    elements.currentUserNickname.textContent = state.currentUser.nickname;
+    elements.currentUsername.textContent = `@${state.currentUser.username}`;
+    elements.contentInput.placeholder = "写下你的留言";
+    showFormMessage("", "");
+    return;
+  }
+
+  elements.currentUserNickname.textContent = "";
+  elements.currentUsername.textContent = "";
+  elements.contentInput.placeholder = "登录后可以发布留言";
+  showFormMessage("请先登录或注册后发布留言", "");
+}
+
+function switchAuthMode(mode) {
+  const isLogin = mode === "login";
+
+  elements.showLoginBtn.classList.toggle("is-active", isLogin);
+  elements.showRegisterBtn.classList.toggle("is-active", !isLogin);
+  elements.loginForm.hidden = !isLogin;
+  elements.registerForm.hidden = isLogin;
+  clearLoginErrors();
+  clearRegisterErrors();
 }
 
 function renderMessages(messages) {
@@ -270,13 +414,16 @@ function createMessageElement(message) {
   time.dateTime = message.createdAt || "";
   time.textContent = formatTimestamp(message.createdAt);
 
-  const deleteButton = document.createElement("button");
-  deleteButton.className = "delete-button";
-  deleteButton.type = "button";
-  deleteButton.dataset.action = "delete-message";
-  deleteButton.textContent = "删除";
+  meta.append(nickname, time);
 
-  meta.append(nickname, time, deleteButton);
+  if (message.canDelete) {
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-button";
+    deleteButton.type = "button";
+    deleteButton.dataset.action = "delete-message";
+    deleteButton.textContent = "删除";
+    meta.append(deleteButton);
+  }
 
   const content = document.createElement("p");
   content.className = "message-content";
@@ -288,6 +435,10 @@ function createMessageElement(message) {
 }
 
 async function parseJsonResponse(response) {
+  if (response.status === 204) {
+    return {};
+  }
+
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
@@ -302,21 +453,66 @@ async function parseJsonResponse(response) {
 
 function getFormData() {
   return {
-    nickname: elements.nicknameInput.value,
     content: elements.contentInput.value
   };
 }
 
-function validateMessage(data) {
-  const nickname = data.nickname.trim().replace(/\s+/g, " ");
-  const content = data.content.trim();
+function validateLogin(data) {
+  const username = normalizeUsername(data.username);
+  const password = data.password;
   const errors = {};
+
+  if (!username) {
+    errors.username = "请输入用户名";
+  }
+
+  if (!password) {
+    errors.password = "请输入密码";
+  }
+
+  return {
+    isValid: Object.keys(errors).length === 0,
+    value: { username, password },
+    errors
+  };
+}
+
+function validateRegister(data) {
+  const username = normalizeUsername(data.username);
+  const nickname = data.nickname.trim().replace(/\s+/g, " ");
+  const password = data.password;
+  const errors = {};
+
+  if (!username) {
+    errors.username = "请输入用户名";
+  } else if (username.length < LIMITS.usernameMinLength || username.length > LIMITS.usernameMaxLength) {
+    errors.username = `用户名长度需要在 ${LIMITS.usernameMinLength}-${LIMITS.usernameMaxLength} 个字符之间`;
+  } else if (!/^[a-z0-9_]+$/.test(username)) {
+    errors.username = "用户名只能包含小写字母、数字和下划线";
+  }
 
   if (!nickname) {
     errors.nickname = "请输入昵称";
   } else if (nickname.length > LIMITS.nicknameMaxLength) {
     errors.nickname = `昵称不能超过 ${LIMITS.nicknameMaxLength} 个字符`;
   }
+
+  if (!password) {
+    errors.password = "请输入密码";
+  } else if (password.length < LIMITS.passwordMinLength || password.length > LIMITS.passwordMaxLength) {
+    errors.password = `密码长度需要在 ${LIMITS.passwordMinLength}-${LIMITS.passwordMaxLength} 个字符之间`;
+  }
+
+  return {
+    isValid: Object.keys(errors).length === 0,
+    value: { username, nickname, password },
+    errors
+  };
+}
+
+function validateMessage(data) {
+  const content = data.content.trim();
+  const errors = {};
 
   if (!content) {
     errors.content = "请输入留言内容";
@@ -326,33 +522,71 @@ function validateMessage(data) {
 
   return {
     isValid: Object.keys(errors).length === 0,
-    value: { nickname, content },
+    value: { content },
     errors
   };
 }
 
-function showValidationErrors(errors) {
-  if (errors.nickname) {
-    elements.nicknameInput.setAttribute("aria-invalid", "true");
-    elements.nicknameError.textContent = errors.nickname;
+function showLoginErrors(errors) {
+  if (errors.username) {
+    elements.loginUsernameInput.setAttribute("aria-invalid", "true");
+    elements.loginUsernameError.textContent = errors.username;
   }
 
+  if (errors.password) {
+    elements.loginPasswordInput.setAttribute("aria-invalid", "true");
+    elements.loginPasswordError.textContent = errors.password;
+  }
+}
+
+function showRegisterErrors(errors) {
+  if (errors.username) {
+    elements.registerUsernameInput.setAttribute("aria-invalid", "true");
+    elements.registerUsernameError.textContent = errors.username;
+  }
+
+  if (errors.nickname) {
+    elements.registerNicknameInput.setAttribute("aria-invalid", "true");
+    elements.registerNicknameError.textContent = errors.nickname;
+  }
+
+  if (errors.password) {
+    elements.registerPasswordInput.setAttribute("aria-invalid", "true");
+    elements.registerPasswordError.textContent = errors.password;
+  }
+}
+
+function showValidationErrors(errors) {
   if (errors.content) {
     elements.contentInput.setAttribute("aria-invalid", "true");
     elements.contentError.textContent = errors.content;
   }
 }
 
+function clearLoginErrors() {
+  elements.loginUsernameInput.removeAttribute("aria-invalid");
+  elements.loginPasswordInput.removeAttribute("aria-invalid");
+  elements.loginUsernameError.textContent = "";
+  elements.loginPasswordError.textContent = "";
+  showLoginMessage("", "");
+}
+
+function clearRegisterErrors() {
+  elements.registerUsernameInput.removeAttribute("aria-invalid");
+  elements.registerNicknameInput.removeAttribute("aria-invalid");
+  elements.registerPasswordInput.removeAttribute("aria-invalid");
+  elements.registerUsernameError.textContent = "";
+  elements.registerNicknameError.textContent = "";
+  elements.registerPasswordError.textContent = "";
+  showRegisterMessage("", "");
+}
+
 function clearFieldErrors() {
-  elements.nicknameInput.removeAttribute("aria-invalid");
   elements.contentInput.removeAttribute("aria-invalid");
-  elements.nicknameError.textContent = "";
   elements.contentError.textContent = "";
 }
 
 function clearDeleteDialogMessage() {
-  elements.deletePasscodeInput.removeAttribute("aria-invalid");
-  elements.deletePasscodeError.textContent = "";
   elements.deleteDialogMessage.textContent = "";
   elements.deleteDialogMessage.dataset.type = "";
 }
@@ -362,9 +596,30 @@ function updateContentCounter() {
   elements.contentCounter.textContent = `${length} / ${LIMITS.contentMaxLength}`;
 }
 
+function setAuthBusy(mode, isBusy) {
+  if (mode === "login") {
+    elements.loginBtn.disabled = isBusy;
+    elements.loginBtn.textContent = isBusy ? "登录中..." : "登录";
+    return;
+  }
+
+  elements.registerBtn.disabled = isBusy;
+  elements.registerBtn.textContent = isBusy ? "注册中..." : "注册";
+}
+
 function setSubmitting(isSubmitting) {
-  elements.submitBtn.disabled = isSubmitting;
+  elements.submitBtn.disabled = isSubmitting || !state.currentUser;
   elements.submitBtn.textContent = isSubmitting ? "发布中..." : "发布";
+}
+
+function showLoginMessage(message, type) {
+  elements.loginMessage.textContent = message;
+  elements.loginMessage.dataset.type = type;
+}
+
+function showRegisterMessage(message, type) {
+  elements.registerMessage.textContent = message;
+  elements.registerMessage.dataset.type = type;
 }
 
 function showFormMessage(message, type) {
@@ -375,17 +630,6 @@ function showFormMessage(message, type) {
 function showDeleteDialogMessage(message, type) {
   elements.deleteDialogMessage.textContent = message;
   elements.deleteDialogMessage.dataset.type = type;
-}
-
-function revealDeletePasscodeField(error) {
-  if (error.status !== 403 || state.deleteRequiresPasscode) {
-    return;
-  }
-
-  state.deleteRequiresPasscode = true;
-  elements.deletePasscodeGroup.hidden = false;
-  elements.deletePasscodeInput.required = true;
-  elements.deletePasscodeInput.focus();
 }
 
 function closeDeleteDialog() {
@@ -400,7 +644,6 @@ function closeDeleteDialog() {
 function resetDeleteDialog() {
   state.pendingDelete = null;
   elements.deletePreview.textContent = "";
-  elements.deletePasscodeInput.value = "";
   clearDeleteDialogMessage();
   setDeleteDialogBusy(false);
 }
@@ -408,8 +651,11 @@ function resetDeleteDialog() {
 function setDeleteDialogBusy(isBusy) {
   elements.cancelDeleteBtn.disabled = isBusy;
   elements.confirmDeleteBtn.disabled = isBusy;
-  elements.deletePasscodeInput.disabled = isBusy;
   elements.confirmDeleteBtn.textContent = isBusy ? "删除中..." : "确认删除";
+}
+
+function normalizeUsername(value) {
+  return String(value || "").trim().toLowerCase();
 }
 
 function truncateText(value, maxLength) {

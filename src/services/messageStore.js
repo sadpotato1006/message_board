@@ -18,11 +18,13 @@ async function getMessages() {
   return readMessages();
 }
 
-async function addMessage(messageInput) {
+async function addMessage(messageInput, user) {
   const messages = await readMessages();
   const newMessage = {
     id: createMessageId(),
-    nickname: messageInput.nickname,
+    userId: user.id,
+    username: user.username,
+    nickname: user.nickname,
     content: messageInput.content,
     createdAt: new Date().toISOString()
   };
@@ -33,13 +35,17 @@ async function addMessage(messageInput) {
   return newMessage;
 }
 
-async function deleteMessage(id) {
+async function deleteMessage(id, ownerUserId) {
   const messages = await readMessages();
   const targetId = String(id);
   const deletedMessage = messages.find((message) => message.id === targetId);
 
   if (!deletedMessage) {
     return null;
+  }
+
+  if (deletedMessage.userId !== String(ownerUserId)) {
+    return false;
   }
 
   const nextMessages = messages.filter((message) => message.id !== targetId);
@@ -81,6 +87,8 @@ function normalizeStoredMessage(message) {
   const id = String(message.id || "");
   const content = String(message.content || "").trim();
   const nickname = String(message.nickname || message.name || "匿名用户").trim();
+  const userId = String(message.userId || "");
+  const username = String(message.username || "");
 
   if (!id || !content) {
     return null;
@@ -88,6 +96,8 @@ function normalizeStoredMessage(message) {
 
   return {
     id,
+    userId,
+    username,
     nickname: nickname || "匿名用户",
     content,
     createdAt: normalizeDate(message.createdAt || message.timestamp || id)

@@ -14,24 +14,111 @@
       <h1>留言板</h1>
     </header>
 
+    <section class="auth-panel" aria-labelledby="authTitle">
+      <h2 id="authTitle">账号</h2>
+
+      <div id="guestAuth">
+        <div class="auth-tabs" role="tablist" aria-label="账号操作">
+          <button id="showLoginBtn" class="auth-tab is-active" type="button">登录</button>
+          <button id="showRegisterBtn" class="auth-tab" type="button">注册</button>
+        </div>
+
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="auth-grid">
+            <div class="field-group">
+              <label for="loginUsernameInput">用户名</label>
+              <input
+                id="loginUsernameInput"
+                name="username"
+                type="text"
+                autocomplete="username"
+                required
+              />
+              <p id="loginUsernameError" class="field-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field-group">
+              <label for="loginPasswordInput">密码</label>
+              <input
+                id="loginPasswordInput"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+              <p id="loginPasswordError" class="field-error" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
+            <button id="loginBtn" type="submit">登录</button>
+          </div>
+        </form>
+
+        <form id="registerForm" class="auth-form" novalidate hidden>
+          <div class="auth-grid">
+            <div class="field-group">
+              <label for="registerUsernameInput">用户名</label>
+              <input
+                id="registerUsernameInput"
+                name="username"
+                type="text"
+                maxlength="20"
+                autocomplete="username"
+                required
+              />
+              <p id="registerUsernameError" class="field-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field-group">
+              <label for="registerNicknameInput">昵称</label>
+              <input
+                id="registerNicknameInput"
+                name="nickname"
+                type="text"
+                maxlength="20"
+                autocomplete="name"
+                required
+              />
+              <p id="registerNicknameError" class="field-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field-group">
+              <label for="registerPasswordInput">密码</label>
+              <input
+                id="registerPasswordInput"
+                name="password"
+                type="password"
+                maxlength="64"
+                autocomplete="new-password"
+                required
+              />
+              <p id="registerPasswordError" class="field-error" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p id="registerMessage" class="form-message" role="status" aria-live="polite"></p>
+            <button id="registerBtn" type="submit">注册</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="userPanel" class="user-panel" hidden>
+        <div class="user-summary">
+          <span>当前用户</span>
+          <strong id="currentUserNickname"></strong>
+          <small id="currentUsername"></small>
+        </div>
+        <button id="logoutBtn" class="secondary-button" type="button">退出</button>
+      </div>
+    </section>
+
     <section class="composer" aria-labelledby="composerTitle">
       <h2 id="composerTitle">发布留言</h2>
 
       <form id="messageForm" class="message-form" novalidate>
-        <div class="field-group">
-          <label for="nicknameInput">昵称</label>
-          <input
-            id="nicknameInput"
-            name="nickname"
-            type="text"
-            maxlength="20"
-            placeholder="例如：小李"
-            autocomplete="name"
-            required
-          />
-          <p id="nicknameError" class="field-error" aria-live="polite"></p>
-        </div>
-
         <div class="field-group">
           <label for="contentInput">留言</label>
           <textarea
@@ -71,18 +158,6 @@
       <h2 id="deleteDialogTitle">确认删除留言？</h2>
       <p class="delete-dialog-text">删除后无法恢复，请确认这是你想删除的内容。</p>
       <blockquote id="deletePreview" class="delete-preview"></blockquote>
-
-      <div id="deletePasscodeGroup" class="field-group" hidden>
-        <label for="deletePasscodeInput">删除口令</label>
-        <input
-          id="deletePasscodeInput"
-          name="deletePasscode"
-          type="password"
-          autocomplete="current-password"
-          placeholder="请输入管理员删除口令"
-        />
-        <p id="deletePasscodeError" class="field-error" aria-live="polite"></p>
-      </div>
 
       <p id="deleteDialogMessage" class="form-message" role="status" aria-live="polite"></p>
 

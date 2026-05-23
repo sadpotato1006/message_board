@@ -1,10 +1,12 @@
 const { createApp } = require("./src/app");
 const { ensureMessageStore } = require("./src/services/messageStore");
+const { ensureUserStore } = require("./src/services/userStore");
 
 const PORT = process.env.PORT || 3000;
 
 async function startServer() {
   await ensureMessageStore();
+  await ensureUserStore();
 
   const app = createApp();
 

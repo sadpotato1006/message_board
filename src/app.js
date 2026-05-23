@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
-const configRoutes = require("./routes/configRoutes");
+const { attachCurrentUser } = require("./middleware/auth");
+const authRoutes = require("./routes/authRoutes");
 const messageRoutes = require("./routes/messageRoutes");
 
 function createApp() {
@@ -9,7 +10,8 @@ function createApp() {
   app.use(express.json({ limit: "20kb" }));
   app.use(express.static(path.join(__dirname, "..", "public")));
 
-  app.use("/api/config", configRoutes);
+  app.use(attachCurrentUser);
+  app.use("/api/auth", authRoutes);
   app.use("/api/messages", messageRoutes);
 
   app.use((req, res) => {

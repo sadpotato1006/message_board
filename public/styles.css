@@ -67,6 +67,7 @@ h2 {
   font-size: 20px;
 }
 
+.auth-panel,
 .composer,
 .messages-panel {
   margin-bottom: 22px;
@@ -77,9 +78,64 @@ h2 {
   box-shadow: 0 16px 36px rgba(29, 43, 58, 0.08);
 }
 
+.auth-form,
 .message-form {
   display: grid;
   gap: 18px;
+}
+
+.auth-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-radius: 6px;
+  padding: 4px;
+  background: #edf2f7;
+}
+
+.auth-tab {
+  border: 0;
+  border-radius: 5px;
+  padding: 8px 14px;
+  color: #52616f;
+  background: transparent;
+  font-weight: 700;
+}
+
+.auth-tab.is-active {
+  color: #172033;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(23, 32, 51, 0.12);
+}
+
+.auth-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.user-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.user-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.user-summary span,
+.user-summary small {
+  color: #687887;
+}
+
+.user-summary strong {
+  overflow-wrap: anywhere;
 }
 
 .field-group {
@@ -165,6 +221,8 @@ time {
 }
 
 #submitBtn,
+#loginBtn,
+#registerBtn,
 .delete-button,
 .secondary-button,
 .danger-button {
@@ -173,14 +231,18 @@ time {
   font-weight: 700;
 }
 
-#submitBtn {
+#submitBtn,
+#loginBtn,
+#registerBtn {
   min-width: 96px;
   padding: 11px 20px;
   color: #ffffff;
   background: #176b87;
 }
 
-#submitBtn:hover:not(:disabled) {
+#submitBtn:hover:not(:disabled),
+#loginBtn:hover:not(:disabled),
+#registerBtn:hover:not(:disabled) {
   background: #12566d;
 }
 
@@ -324,18 +386,26 @@ time {
   }
 
   .composer,
+  .auth-panel,
   .messages-panel {
     padding: 18px;
   }
 
   .form-actions,
   .field-footer,
+  .user-panel,
   .section-heading {
     align-items: stretch;
     flex-direction: column;
   }
 
-  #submitBtn {
+  .auth-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #submitBtn,
+  #loginBtn,
+  #registerBtn {
     width: 100%;
   }
 
