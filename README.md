@@ -28,7 +28,10 @@ message-board/
     users.json
   public/
     index.html
+    login.html
+    register.html
     app.js
+    auth.js
     styles.css
   scripts/
     smoke-test.js
@@ -64,7 +67,11 @@ message-board/
 | `src/services/messageStore.js` | 留言读写、创建和删除 |
 | `src/validation/authValidation.js` | 注册和登录输入校验 |
 | `src/validation/messageValidation.js` | 留言输入校验 |
-| `public/app.js` | 浏览器端交互逻辑 |
+| `public/index.html` | 留言板主页 |
+| `public/login.html` | 独立登录页 |
+| `public/register.html` | 独立注册页 |
+| `public/app.js` | 留言板主页交互逻辑 |
+| `public/auth.js` | 登录页和注册页交互逻辑 |
 | `scripts/smoke-test.js` | API 冒烟测试 |
 
 ## 安装依赖

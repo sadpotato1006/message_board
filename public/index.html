@@ -17,92 +17,12 @@
     <section class="auth-panel" aria-labelledby="authTitle">
       <h2 id="authTitle">账号</h2>
 
-      <div id="guestAuth">
-        <div class="auth-tabs" role="tablist" aria-label="账号操作">
-          <button id="showLoginBtn" class="auth-tab is-active" type="button">登录</button>
-          <button id="showRegisterBtn" class="auth-tab" type="button">注册</button>
+      <div id="guestAuth" class="guest-auth">
+        <p class="auth-hint">未登录</p>
+        <div class="auth-actions">
+          <a class="primary-link-button" href="login.html">登录</a>
+          <a class="secondary-link-button" href="register.html">注册</a>
         </div>
-
-        <form id="loginForm" class="auth-form" novalidate>
-          <div class="auth-grid">
-            <div class="field-group">
-              <label for="loginUsernameInput">用户名</label>
-              <input
-                id="loginUsernameInput"
-                name="username"
-                type="text"
-                autocomplete="username"
-                required
-              />
-              <p id="loginUsernameError" class="field-error" aria-live="polite"></p>
-            </div>
-
-            <div class="field-group">
-              <label for="loginPasswordInput">密码</label>
-              <input
-                id="loginPasswordInput"
-                name="password"
-                type="password"
-                autocomplete="current-password"
-                required
-              />
-              <p id="loginPasswordError" class="field-error" aria-live="polite"></p>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
-            <button id="loginBtn" type="submit">登录</button>
-          </div>
-        </form>
-
-        <form id="registerForm" class="auth-form" novalidate hidden>
-          <div class="auth-grid">
-            <div class="field-group">
-              <label for="registerUsernameInput">用户名</label>
-              <input
-                id="registerUsernameInput"
-                name="username"
-                type="text"
-                maxlength="20"
-                autocomplete="username"
-                required
-              />
-              <p id="registerUsernameError" class="field-error" aria-live="polite"></p>
-            </div>
-
-            <div class="field-group">
-              <label for="registerNicknameInput">昵称</label>
-              <input
-                id="registerNicknameInput"
-                name="nickname"
-                type="text"
-                maxlength="20"
-                autocomplete="name"
-                required
-              />
-              <p id="registerNicknameError" class="field-error" aria-live="polite"></p>
-            </div>
-
-            <div class="field-group">
-              <label for="registerPasswordInput">密码</label>
-              <input
-                id="registerPasswordInput"
-                name="password"
-                type="password"
-                maxlength="64"
-                autocomplete="new-password"
-                required
-              />
-              <p id="registerPasswordError" class="field-error" aria-live="polite"></p>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <p id="registerMessage" class="form-message" role="status" aria-live="polite"></p>
-            <button id="registerBtn" type="submit">注册</button>
-          </div>
-        </form>
       </div>
 
       <div id="userPanel" class="user-panel" hidden>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>登录 - 留言板</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-auth-page="login">
+  <main class="board auth-page-board">
+    <header class="board-header">
+      <p class="eyebrow">Message Board</p>
+      <h1>登录</h1>
+    </header>
+
+    <section class="auth-panel auth-page-panel" aria-labelledby="loginTitle">
+      <h2 id="loginTitle">登录账号</h2>
+
+      <form id="loginForm" class="auth-form" novalidate>
+        <div class="auth-grid">
+          <div class="field-group">
+            <label for="loginUsernameInput">用户名</label>
+            <input
+              id="loginUsernameInput"
+              name="username"
+              type="text"
+              autocomplete="username"
+              required
+            />
+            <p id="loginUsernameError" class="field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="loginPasswordInput">密码</label>
+            <input
+              id="loginPasswordInput"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+            <p id="loginPasswordError" class="field-error" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
+          <button id="loginBtn" type="submit">登录</button>
+        </div>
+      </form>
+
+      <div class="auth-switch">
+        <span>还没有账号？</span>
+        <a href="register.html">去注册</a>
+      </div>
+      <a class="back-link" href="/">返回留言板</a>
+    </section>
+  </main>
+
+  <script src="auth.js"></script>
+</body>
+</html>

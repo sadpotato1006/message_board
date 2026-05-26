@@ -9,6 +9,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -84,34 +88,66 @@ h2 {
   gap: 18px;
 }
 
-.auth-tabs {
-  display: inline-flex;
-  gap: 4px;
-  margin-bottom: 18px;
-  border-radius: 6px;
-  padding: 4px;
-  background: #edf2f7;
+.guest-auth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
 }
 
-.auth-tab {
-  border: 0;
-  border-radius: 5px;
-  padding: 8px 14px;
+.auth-hint {
+  margin-bottom: 0;
   color: #52616f;
-  background: transparent;
-  font-weight: 700;
+  line-height: 1.6;
 }
 
-.auth-tab.is-active {
-  color: #172033;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(23, 32, 51, 0.12);
+.auth-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .auth-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+.auth-page-board {
+  width: min(560px, calc(100% - 32px));
+}
+
+.auth-page-panel {
+  margin-bottom: 0;
+}
+
+.auth-page-panel .auth-grid {
+  grid-template-columns: 1fr;
+}
+
+.auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+  color: #52616f;
+}
+
+.auth-switch a,
+.back-link {
+  color: #176b87;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-switch a:hover,
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.back-link {
+  display: inline-flex;
+  margin-top: 14px;
 }
 
 .user-panel {
@@ -223,6 +259,8 @@ time {
 #submitBtn,
 #loginBtn,
 #registerBtn,
+.primary-link-button,
+.secondary-link-button,
 .delete-button,
 .secondary-button,
 .danger-button {
@@ -233,17 +271,39 @@ time {
 
 #submitBtn,
 #loginBtn,
-#registerBtn {
+#registerBtn,
+.primary-link-button,
+.secondary-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 96px;
   padding: 11px 20px;
+  text-decoration: none;
+}
+
+#submitBtn,
+#loginBtn,
+#registerBtn,
+.primary-link-button {
   color: #ffffff;
   background: #176b87;
 }
 
 #submitBtn:hover:not(:disabled),
 #loginBtn:hover:not(:disabled),
-#registerBtn:hover:not(:disabled) {
+#registerBtn:hover:not(:disabled),
+.primary-link-button:hover {
   background: #12566d;
+}
+
+.secondary-link-button {
+  color: #2d3848;
+  background: #e8edf2;
+}
+
+.secondary-link-button:hover {
+  background: #d9e1e8;
 }
 
 .section-heading {
@@ -393,6 +453,7 @@ time {
 
   .form-actions,
   .field-footer,
+  .guest-auth,
   .user-panel,
   .section-heading {
     align-items: stretch;
@@ -405,7 +466,9 @@ time {
 
   #submitBtn,
   #loginBtn,
-  #registerBtn {
+  #registerBtn,
+  .primary-link-button,
+  .secondary-link-button {
     width: 100%;
   }
 

@@ -1,33 +1,10 @@
 const LIMITS = {
-  usernameMinLength: 3,
-  usernameMaxLength: 20,
-  nicknameMaxLength: 20,
-  passwordMinLength: 6,
-  passwordMaxLength: 64,
   contentMaxLength: 200
 };
 
 const elements = {
   guestAuth: document.getElementById("guestAuth"),
   userPanel: document.getElementById("userPanel"),
-  showLoginBtn: document.getElementById("showLoginBtn"),
-  showRegisterBtn: document.getElementById("showRegisterBtn"),
-  loginForm: document.getElementById("loginForm"),
-  loginUsernameInput: document.getElementById("loginUsernameInput"),
-  loginPasswordInput: document.getElementById("loginPasswordInput"),
-  loginUsernameError: document.getElementById("loginUsernameError"),
-  loginPasswordError: document.getElementById("loginPasswordError"),
-  loginMessage: document.getElementById("loginMessage"),
-  loginBtn: document.getElementById("loginBtn"),
-  registerForm: document.getElementById("registerForm"),
-  registerUsernameInput: document.getElementById("registerUsernameInput"),
-  registerNicknameInput: document.getElementById("registerNicknameInput"),
-  registerPasswordInput: document.getElementById("registerPasswordInput"),
-  registerUsernameError: document.getElementById("registerUsernameError"),
-  registerNicknameError: document.getElementById("registerNicknameError"),
-  registerPasswordError: document.getElementById("registerPasswordError"),
-  registerMessage: document.getElementById("registerMessage"),
-  registerBtn: document.getElementById("registerBtn"),
   currentUserNickname: document.getElementById("currentUserNickname"),
   currentUsername: document.getElementById("currentUsername"),
   logoutBtn: document.getElementById("logoutBtn"),
@@ -56,30 +33,6 @@ const state = {
 const api = {
   async currentUser() {
     const response = await fetch("/api/auth/me");
-    return parseJsonResponse(response);
-  },
-
-  async register(user) {
-    const response = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(user)
-    });
-
-    return parseJsonResponse(response);
-  },
-
-  async login(credentials) {
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(credentials)
-    });
-
     return parseJsonResponse(response);
   },
 
@@ -117,10 +70,6 @@ const api = {
   }
 };
 
-elements.showLoginBtn.addEventListener("click", () => switchAuthMode("login"));
-elements.showRegisterBtn.addEventListener("click", () => switchAuthMode("register"));
-elements.loginForm.addEventListener("submit", handleLogin);
-elements.registerForm.addEventListener("submit", handleRegister);
 elements.logoutBtn.addEventListener("click", handleLogout);
 elements.form.addEventListener("submit", handleSubmit);
 elements.contentInput.addEventListener("input", updateContentCounter);
@@ -143,73 +92,6 @@ async function init() {
 
   renderAuthState();
   await loadMessages();
-}
-
-async function handleLogin(event) {
-  event.preventDefault();
-
-  const formData = {
-    username: elements.loginUsernameInput.value,
-    password: elements.loginPasswordInput.value
-  };
-  const validation = validateLogin(formData);
-
-  clearLoginErrors();
-
-  if (!validation.isValid) {
-    showLoginErrors(validation.errors);
-    return;
-  }
-
-  setAuthBusy("login", true);
-
-  try {
-    const data = await api.login(validation.value);
-    state.currentUser = data.user;
-    elements.loginPasswordInput.value = "";
-    showLoginMessage("", "");
-    renderAuthState();
-    await loadMessages();
-  } catch (error) {
-    showLoginErrors(error.errors || {});
-    showLoginMessage(error.message || "登录失败", "error");
-  } finally {
-    setAuthBusy("login", false);
-  }
-}
-
-async function handleRegister(event) {
-  event.preventDefault();
-
-  const formData = {
-    username: elements.registerUsernameInput.value,
-    nickname: elements.registerNicknameInput.value,
-    password: elements.registerPasswordInput.value
-  };
-  const validation = validateRegister(formData);
-
-  clearRegisterErrors();
-
-  if (!validation.isValid) {
-    showRegisterErrors(validation.errors);
-    return;
-  }
-
-  setAuthBusy("register", true);
-
-  try {
-    const data = await api.register(validation.value);
-    state.currentUser = data.user;
-    elements.registerPasswordInput.value = "";
-    showRegisterMessage("", "");
-    renderAuthState();
-    await loadMessages();
-  } catch (error) {
-    showRegisterErrors(error.errors || {});
-    showRegisterMessage(error.message || "注册失败", "error");
-  } finally {
-    setAuthBusy("register", false);
-  }
 }
 
 async function handleLogout() {
@@ -244,8 +126,9 @@ async function handleSubmit(event) {
     return;
   }
 
-  const formData = getFormData();
-  const validation = validateMessage(formData);
+  const validation = validateMessage({
+    content: elements.contentInput.value
+  });
 
   clearFieldErrors();
   showFormMessage("", "");
@@ -375,17 +258,6 @@ function renderAuthState() {
   showFormMessage("请先登录或注册后发布留言", "");
 }
 
-function switchAuthMode(mode) {
-  const isLogin = mode === "login";
-
-  elements.showLoginBtn.classList.toggle("is-active", isLogin);
-  elements.showRegisterBtn.classList.toggle("is-active", !isLogin);
-  elements.loginForm.hidden = !isLogin;
-  elements.registerForm.hidden = isLogin;
-  clearLoginErrors();
-  clearRegisterErrors();
-}
-
 function renderMessages(messages) {
   const fragment = document.createDocumentFragment();
   const visibleMessages = [...messages].reverse();
@@ -451,65 +323,6 @@ async function parseJsonResponse(response) {
   return data;
 }
 
-function getFormData() {
-  return {
-    content: elements.contentInput.value
-  };
-}
-
-function validateLogin(data) {
-  const username = normalizeUsername(data.username);
-  const password = data.password;
-  const errors = {};
-
-  if (!username) {
-    errors.username = "请输入用户名";
-  }
-
-  if (!password) {
-    errors.password = "请输入密码";
-  }
-
-  return {
-    isValid: Object.keys(errors).length === 0,
-    value: { username, password },
-    errors
-  };
-}
-
-function validateRegister(data) {
-  const username = normalizeUsername(data.username);
-  const nickname = data.nickname.trim().replace(/\s+/g, " ");
-  const password = data.password;
-  const errors = {};
-
-  if (!username) {
-    errors.username = "请输入用户名";
-  } else if (username.length < LIMITS.usernameMinLength || username.length > LIMITS.usernameMaxLength) {
-    errors.username = `用户名长度需要在 ${LIMITS.usernameMinLength}-${LIMITS.usernameMaxLength} 个字符之间`;
-  } else if (!/^[a-z0-9_]+$/.test(username)) {
-    errors.username = "用户名只能包含小写字母、数字和下划线";
-  }
-
-  if (!nickname) {
-    errors.nickname = "请输入昵称";
-  } else if (nickname.length > LIMITS.nicknameMaxLength) {
-    errors.nickname = `昵称不能超过 ${LIMITS.nicknameMaxLength} 个字符`;
-  }
-
-  if (!password) {
-    errors.password = "请输入密码";
-  } else if (password.length < LIMITS.passwordMinLength || password.length > LIMITS.passwordMaxLength) {
-    errors.password = `密码长度需要在 ${LIMITS.passwordMinLength}-${LIMITS.passwordMaxLength} 个字符之间`;
-  }
-
-  return {
-    isValid: Object.keys(errors).length === 0,
-    value: { username, nickname, password },
-    errors
-  };
-}
-
 function validateMessage(data) {
   const content = data.content.trim();
   const errors = {};
@@ -527,58 +340,11 @@ function validateMessage(data) {
   };
 }
 
-function showLoginErrors(errors) {
-  if (errors.username) {
-    elements.loginUsernameInput.setAttribute("aria-invalid", "true");
-    elements.loginUsernameError.textContent = errors.username;
-  }
-
-  if (errors.password) {
-    elements.loginPasswordInput.setAttribute("aria-invalid", "true");
-    elements.loginPasswordError.textContent = errors.password;
-  }
-}
-
-function showRegisterErrors(errors) {
-  if (errors.username) {
-    elements.registerUsernameInput.setAttribute("aria-invalid", "true");
-    elements.registerUsernameError.textContent = errors.username;
-  }
-
-  if (errors.nickname) {
-    elements.registerNicknameInput.setAttribute("aria-invalid", "true");
-    elements.registerNicknameError.textContent = errors.nickname;
-  }
-
-  if (errors.password) {
-    elements.registerPasswordInput.setAttribute("aria-invalid", "true");
-    elements.registerPasswordError.textContent = errors.password;
-  }
-}
-
 function showValidationErrors(errors) {
   if (errors.content) {
     elements.contentInput.setAttribute("aria-invalid", "true");
     elements.contentError.textContent = errors.content;
   }
-}
-
-function clearLoginErrors() {
-  elements.loginUsernameInput.removeAttribute("aria-invalid");
-  elements.loginPasswordInput.removeAttribute("aria-invalid");
-  elements.loginUsernameError.textContent = "";
-  elements.loginPasswordError.textContent = "";
-  showLoginMessage("", "");
-}
-
-function clearRegisterErrors() {
-  elements.registerUsernameInput.removeAttribute("aria-invalid");
-  elements.registerNicknameInput.removeAttribute("aria-invalid");
-  elements.registerPasswordInput.removeAttribute("aria-invalid");
-  elements.registerUsernameError.textContent = "";
-  elements.registerNicknameError.textContent = "";
-  elements.registerPasswordError.textContent = "";
-  showRegisterMessage("", "");
 }
 
 function clearFieldErrors() {
@@ -596,30 +362,9 @@ function updateContentCounter() {
   elements.contentCounter.textContent = `${length} / ${LIMITS.contentMaxLength}`;
 }
 
-function setAuthBusy(mode, isBusy) {
-  if (mode === "login") {
-    elements.loginBtn.disabled = isBusy;
-    elements.loginBtn.textContent = isBusy ? "登录中..." : "登录";
-    return;
-  }
-
-  elements.registerBtn.disabled = isBusy;
-  elements.registerBtn.textContent = isBusy ? "注册中..." : "注册";
-}
-
 function setSubmitting(isSubmitting) {
   elements.submitBtn.disabled = isSubmitting || !state.currentUser;
   elements.submitBtn.textContent = isSubmitting ? "发布中..." : "发布";
-}
-
-function showLoginMessage(message, type) {
-  elements.loginMessage.textContent = message;
-  elements.loginMessage.dataset.type = type;
-}
-
-function showRegisterMessage(message, type) {
-  elements.registerMessage.textContent = message;
-  elements.registerMessage.dataset.type = type;
 }
 
 function showFormMessage(message, type) {
@@ -652,10 +397,6 @@ function setDeleteDialogBusy(isBusy) {
   elements.cancelDeleteBtn.disabled = isBusy;
   elements.confirmDeleteBtn.disabled = isBusy;
   elements.confirmDeleteBtn.textContent = isBusy ? "删除中..." : "确认删除";
-}
-
-function normalizeUsername(value) {
-  return String(value || "").trim().toLowerCase();
 }
 
 function truncateText(value, maxLength) {
