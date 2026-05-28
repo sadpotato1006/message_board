@@ -14,6 +14,7 @@ const {
 
 const router = express.Router();
 
+// 前端刷新页面时用这个接口恢复 state.currentUser。
 router.get("/me", (req, res) => {
   res.json({ user: req.currentUser || null });
 });
@@ -48,6 +49,7 @@ router.post("/register", asyncHandler(async (req, res) => {
 
   const token = createSession(user.id);
 
+  // Set-Cookie 是响应头，告诉浏览器保存登录 cookie。
   res.setHeader("Set-Cookie", createSessionCookie(token));
   res.status(201).json({ user });
 }));
@@ -69,16 +71,19 @@ router.post("/login", asyncHandler(async (req, res) => {
   }
 
   const token = createSession(user.id);
+  // 登录成功后同样创建 session，并让浏览器保存 token。
   res.setHeader("Set-Cookie", createSessionCookie(token));
   res.json({ user });
 }));
 
 router.post("/logout", (req, res) => {
+  // 退出要同时清服务端 session 和浏览器 cookie。
   if (req.sessionToken) {
     deleteSession(req.sessionToken);
   }
 
   res.setHeader("Set-Cookie", createClearSessionCookie());
+  // 204 表示成功但没有响应体，前端不能再解析 JSON。
   res.status(204).end();
 });
 

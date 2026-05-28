@@ -11,6 +11,7 @@ const router = express.Router();
 
 router.get("/", asyncHandler(async (req, res) => {
   const messages = await getMessages();
+  // canDelete 由后端按当前用户计算，前端只负责显示按钮。
   res.json(messages.map((message) => ({
     ...message,
     canDelete: Boolean(req.currentUser && message.userId === req.currentUser.id)

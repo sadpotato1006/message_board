@@ -26,6 +26,7 @@ const elements = {
 };
 
 const state = {
+  // 前端页面状态；真正的登录身份仍以后端 session 为准。
   currentUser: null,
   pendingDelete: null
 };
@@ -52,6 +53,7 @@ const api = {
   async createMessage(message) {
     const response = await fetch("/api/messages", {
       method: "POST",
+      // 配合后端 express.json()，把 message 解析到 req.body。
       headers: {
         "Content-Type": "application/json"
       },
@@ -73,6 +75,7 @@ const api = {
 elements.logoutBtn.addEventListener("click", handleLogout);
 elements.form.addEventListener("submit", handleSubmit);
 elements.contentInput.addEventListener("input", updateContentCounter);
+// 删除按钮是动态渲染的，所以监听整个列表。
 elements.messageList.addEventListener("click", handleMessageListClick);
 elements.deleteConfirmForm.addEventListener("submit", handleDeleteConfirm);
 elements.cancelDeleteBtn.addEventListener("click", closeDeleteDialog);
@@ -85,6 +88,7 @@ async function init() {
 
   try {
     const data = await api.currentUser();
+    // 页面刷新后，从 /api/auth/me 恢复前端登录显示状态。
     state.currentUser = data.user || null;
   } catch (error) {
     state.currentUser = null;
@@ -156,6 +160,7 @@ async function handleSubmit(event) {
 
 function handleMessageListClick(event) {
   const deleteButton = event.target.closest("[data-action='delete-message']");
+  // 从点击位置向上找删除按钮；点普通留言会得到 null。
 
   if (!deleteButton) {
     return;
@@ -289,6 +294,7 @@ function createMessageElement(message) {
   meta.append(nickname, time);
 
   if (message.canDelete) {
+    // canDelete 是后端算好的权限结果，true 才显示删除按钮。
     const deleteButton = document.createElement("button");
     deleteButton.className = "delete-button";
     deleteButton.type = "button";
@@ -307,12 +313,14 @@ function createMessageElement(message) {
 }
 
 async function parseJsonResponse(response) {
+  // 204 成功但没有响应体，不能继续 response.json()。
   if (response.status === 204) {
     return {};
   }
 
   const data = await response.json().catch(() => ({}));
 
+  // response.ok 由浏览器根据 HTTP 状态码自动计算。
   if (!response.ok) {
     const error = new Error(data.error || "请求失败");
     error.status = response.status;
