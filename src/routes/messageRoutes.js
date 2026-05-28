@@ -1,4 +1,5 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit")
 const {
   addMessage,
   deleteMessage,
@@ -9,6 +10,16 @@ const { validateMessageInput } = require("../validation/messageValidation");
 
 const router = express.Router();
 
+const messageLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  limit: 2,
+  message: {
+    error: "发送消息过于频繁，请于一分钟后再试"
+  },
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
+
 router.get("/", asyncHandler(async (req, res) => {
   const messages = await getMessages();
   // canDelete 由后端按当前用户计算，前端只负责显示按钮。
@@ -18,7 +29,7 @@ router.get("/", asyncHandler(async (req, res) => {
   })));
 }));
 
-router.post("/", requireAuth, asyncHandler(async (req, res) => {
+router.post("/", requireAuth, messageLimiter, asyncHandler(async (req, res) => {
   const result = validateMessageInput(req.body);
 
   if (!result.isValid) {

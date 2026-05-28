@@ -51,6 +51,7 @@ router.post("/register", asyncHandler(async (req, res) => {
 
   // Set-Cookie 是响应头，告诉浏览器保存登录 cookie。
   res.setHeader("Set-Cookie", createSessionCookie(token));
+  signInUser(res, user);
   res.status(201).json({ user });
 }));
 
@@ -73,6 +74,7 @@ router.post("/login", asyncHandler(async (req, res) => {
   const token = createSession(user.id);
   // 登录成功后同样创建 session，并让浏览器保存 token。
   res.setHeader("Set-Cookie", createSessionCookie(token));
+  signInUser(res, user);
   res.json({ user });
 }));
 
@@ -93,4 +95,8 @@ function asyncHandler(routeHandler) {
   };
 }
 
+function signInUser(res, user){
+  const token = createSession(user.id);
+  res.setHeader("Set-Cookie", createSessionCookie(token));
+}
 module.exports = router;
