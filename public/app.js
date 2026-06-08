@@ -1,7 +1,6 @@
 const LIMITS = {
   contentMaxLength: 200
 };
-
 const elements = {
   guestAuth: document.getElementById("guestAuth"),
   userPanel: document.getElementById("userPanel"),
@@ -22,7 +21,7 @@ const elements = {
   deletePreview: document.getElementById("deletePreview"),
   deleteDialogMessage: document.getElementById("deleteDialogMessage"),
   cancelDeleteBtn: document.getElementById("cancelDeleteBtn"),
-  confirmDeleteBtn: document.getElementById("confirmDeleteBtn")
+  confirmDeleteBtn: document.getElementById("confirmDeleteBtn"),
 };
 
 const state = {
@@ -59,6 +58,18 @@ const api = {
       },
       body: JSON.stringify(message)
     });
+
+    return parseJsonResponse(response);
+  },
+
+  async editMessage(messageId, messageContent) {
+    const response = await fetch(`/api/messages/edit/${encodeURIComponent(messageId)}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(messageContent)
+    })
 
     return parseJsonResponse(response);
   },
@@ -161,17 +172,54 @@ async function handleSubmit(event) {
 function handleMessageListClick(event) {
   const deleteButton = event.target.closest("[data-action='delete-message']");
   // 从点击位置向上找删除按钮；点普通留言会得到 null。
+  const editButton = event.target.closest("[data-action='edit-message']");
 
-  if (!deleteButton) {
+  if (editButton) {
+    handleEditMessage(editButton);
     return;
   }
 
-  const messageItem = deleteButton.closest("[data-message-id]");
+  if (deleteButton) {
+    handleDeleteMessage(deleteButton);
+  }
+}
 
+async function handleEditMessage(editButton) {
+  const messageItem = editButton.closest("[data-message-id]");
   if (!messageItem) {
     return;
   }
+  const messageId = messageItem.dataset.messageId;
+  const oldContent = messageItem.querySelector(".message-content")?.textContent || "";
+  const newContent = window.prompt("请输入新的留言内容", oldContent);
 
+  if (newContent === null) {
+    return;
+  }
+
+  const validation = validateMessage({
+    content: newContent
+  });
+
+  if (!validation.isValid) {
+    showValidationErrors(validation.errors);
+    return;
+  }
+
+  try {
+    await api.editMessage(messageId, validation.value);
+    showFormMessage("留言已编辑", "success");
+    await loadMessages();
+  } catch (error) {
+    showFormMessage(error.message || "编辑留言失败", "error");
+  }
+}
+
+function handleDeleteMessage(deleteButton) {
+  const messageItem = deleteButton.closest("[data-message-id]");
+  if (!messageItem) {
+    return;
+  }
   openDeleteDialog(messageItem, deleteButton);
 }
 
@@ -291,7 +339,17 @@ function createMessageElement(message) {
   time.dateTime = message.createdAt || "";
   time.textContent = formatTimestamp(message.createdAt);
 
-  meta.append(nickname, time);
+  const actions = document.createElement("div");
+  actions.className = "message-actions";
+
+  if (message.canEdit) {
+    const editButton = document.createElement("button");
+    editButton.className = "edit-button";
+    editButton.type = "button";
+    editButton.dataset.action = "edit-message";
+    editButton.textContent = "编辑";
+    actions.append(editButton);
+  }
 
   if (message.canDelete) {
     // canDelete 是后端算好的权限结果，true 才显示删除按钮。
@@ -300,7 +358,13 @@ function createMessageElement(message) {
     deleteButton.type = "button";
     deleteButton.dataset.action = "delete-message";
     deleteButton.textContent = "删除";
-    meta.append(deleteButton);
+    actions.append(deleteButton);
+  }
+
+  meta.append(nickname, time);
+
+  if (actions.children.length > 0) {
+    meta.append(actions);
   }
 
   const content = document.createElement("p");

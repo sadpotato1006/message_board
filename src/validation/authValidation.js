@@ -2,7 +2,7 @@ const AUTH_LIMITS = {
   usernameMinLength: 3,
   usernameMaxLength: 20,
   nicknameMaxLength: 20,
-  passwordMinLength: 6,
+  passwordMinLength: 1,
   passwordMaxLength: 64
 };
 

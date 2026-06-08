@@ -35,6 +35,25 @@ async function addMessage(messageInput, user) {
   return newMessage;
 }
 
+async function editMessage(messageId, messageContent, userId) {
+  const messages = await readMessages();
+  const message = messages.find((message) => message.id === messageId);
+
+  if(!message){
+    return null;
+  }
+
+  if(message.userId !== String(userId)){
+    return false;
+  }
+
+  message.content = messageContent;
+  message.createdAt = new Date().toISOString();
+  await writeMessages(messages);
+
+  return message;
+}
+
 async function deleteMessage(id, ownerUserId) {
   const messages = await readMessages();
   const targetId = String(id);
@@ -127,6 +146,7 @@ function createMessageId() {
 
 module.exports = {
   addMessage,
+  editMessage,
   deleteMessage,
   ensureMessageStore,
   getMessages

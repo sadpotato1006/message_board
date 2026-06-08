@@ -261,6 +261,7 @@ time {
 #registerBtn,
 .primary-link-button,
 .secondary-link-button,
+.edit-button,
 .delete-button,
 .secondary-button,
 .danger-button {
@@ -342,6 +343,12 @@ time {
   color: #172033;
 }
 
+.message-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .message-content {
   margin-bottom: 0;
   color: #2d3848;
@@ -350,8 +357,21 @@ time {
   overflow-wrap: anywhere;
 }
 
+.edit-button,
 .delete-button {
   padding: 7px 12px;
+}
+
+.edit-button {
+  color: #176b87;
+  background: #e8f3f7;
+}
+
+.edit-button:hover:not(:disabled) {
+  background: #d7ecf3;
+}
+
+.delete-button {
   color: #8f1d16;
   background: #fde8e7;
 }
@@ -477,7 +497,9 @@ time {
     align-items: start;
   }
 
-  .delete-button {
+  .message-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
     width: 100%;
   }
 
