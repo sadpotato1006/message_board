@@ -261,6 +261,7 @@ time {
 #registerBtn,
 .primary-link-button,
 .secondary-link-button,
+.reply-button,
 .edit-button,
 .delete-button,
 .secondary-button,
@@ -343,6 +344,17 @@ time {
   color: #172033;
 }
 
+.message-times {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.edited-time {
+  color: #8794a3;
+  font-size: 12px;
+}
+
 .message-actions {
   display: flex;
   justify-content: flex-end;
@@ -357,9 +369,19 @@ time {
   overflow-wrap: anywhere;
 }
 
+.reply-button,
 .edit-button,
 .delete-button {
   padding: 7px 12px;
+}
+
+.reply-button {
+  color: #2d3848;
+  background: #eef2f6;
+}
+
+.reply-button:hover:not(:disabled) {
+  background: #dfe7ee;
 }
 
 .edit-button {
@@ -378,6 +400,43 @@ time {
 
 .delete-button:hover:not(:disabled) {
   background: #f9d1cf;
+}
+
+.reply-list {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 14px 0 0 18px;
+  border-top: 1px solid #e2e8ee;
+  list-style: none;
+}
+
+.reply-item {
+  border-left: 3px solid #dbe6ee;
+  padding-left: 12px;
+}
+
+.reply-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.reply-meta strong {
+  min-width: 0;
+  color: #2d3848;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.reply-content {
+  margin-bottom: 0;
+  color: #3d4b5c;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .empty-state {
@@ -497,10 +556,24 @@ time {
     align-items: start;
   }
 
+  .message-times {
+    justify-items: start;
+  }
+
   .message-actions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
     width: 100%;
+  }
+
+  .reply-list {
+    padding-left: 0;
+  }
+
+  .reply-meta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
   }
 
   .dialog-actions {

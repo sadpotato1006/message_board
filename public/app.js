@@ -62,14 +62,26 @@ const api = {
     return parseJsonResponse(response);
   },
 
-  async editMessage(messageId, messageContent) {
+  async editMessage(messageId, messageInput) {
     const response = await fetch(`/api/messages/edit/${encodeURIComponent(messageId)}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(messageContent)
-    })
+      body: JSON.stringify(messageInput)
+    });
+
+    return parseJsonResponse(response);
+  },
+
+  async replyMessage(messageId, replyInput) {
+    const response = await fetch(`/api/messages/reply/${encodeURIComponent(messageId)}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(replyInput)
+    });
 
     return parseJsonResponse(response);
   },
@@ -173,6 +185,12 @@ function handleMessageListClick(event) {
   const deleteButton = event.target.closest("[data-action='delete-message']");
   // 从点击位置向上找删除按钮；点普通留言会得到 null。
   const editButton = event.target.closest("[data-action='edit-message']");
+  const replyButton = event.target.closest("[data-action='reply-message']");
+
+  if (replyButton) {
+    handleReplyMessage(replyButton);
+    return;
+  }
 
   if (editButton) {
     handleEditMessage(editButton);
@@ -181,6 +199,38 @@ function handleMessageListClick(event) {
 
   if (deleteButton) {
     handleDeleteMessage(deleteButton);
+  }
+}
+
+async function handleReplyMessage(replyButton) {
+  const messageItem = replyButton.closest("[data-message-id]");
+
+  if (!messageItem) {
+    return;
+  }
+
+  const messageId = messageItem.dataset.messageId;
+  const newContent = window.prompt("请输入回复内容");
+
+  if (newContent === null) {
+    return;
+  }
+
+  const validation = validateMessage({
+    content: newContent
+  });
+
+  if (!validation.isValid) {
+    showValidationErrors(validation.errors);
+    return;
+  }
+
+  try {
+    await api.replyMessage(messageId, validation.value);
+    showFormMessage("回复已发布", "success");
+    await loadMessages();
+  } catch (error) {
+    showFormMessage(error.message || "发布回复失败", "error");
   }
 }
 
@@ -335,12 +385,33 @@ function createMessageElement(message) {
   const nickname = document.createElement("strong");
   nickname.textContent = message.nickname || "匿名用户";
 
+  const times = document.createElement("div");
+  times.className = "message-times";
+
   const time = document.createElement("time");
   time.dateTime = message.createdAt || "";
   time.textContent = formatTimestamp(message.createdAt);
+  times.append(time);
+
+  if (message.updatedAt) {
+    const updatedTime = document.createElement("time");
+    updatedTime.className = "edited-time";
+    updatedTime.dateTime = message.updatedAt;
+    updatedTime.textContent = `编辑于 ${formatTimestamp(message.updatedAt)}`;
+    times.append(updatedTime);
+  }
 
   const actions = document.createElement("div");
   actions.className = "message-actions";
+
+  if (state.currentUser) {
+    const replyButton = document.createElement("button");
+    replyButton.className = "reply-button";
+    replyButton.type = "button";
+    replyButton.dataset.action = "reply-message";
+    replyButton.textContent = "回复";
+    actions.append(replyButton);
+  }
 
   if (message.canEdit) {
     const editButton = document.createElement("button");
@@ -361,7 +432,7 @@ function createMessageElement(message) {
     actions.append(deleteButton);
   }
 
-  meta.append(nickname, time);
+  meta.append(nickname, times);
 
   if (actions.children.length > 0) {
     meta.append(actions);
@@ -373,7 +444,43 @@ function createMessageElement(message) {
 
   item.append(meta, content);
 
+  const replies = Array.isArray(message.replies) ? message.replies : [];
+
+  if (replies.length > 0) {
+    item.append(createReplyList(replies));
+  }
+
   return item;
+}
+
+function createReplyList(replies) {
+  const list = document.createElement("ul");
+  list.className = "reply-list";
+
+  replies.forEach((reply) => {
+    const item = document.createElement("li");
+    item.className = "reply-item";
+
+    const meta = document.createElement("div");
+    meta.className = "reply-meta";
+
+    const nickname = document.createElement("strong");
+    nickname.textContent = reply.nickname || "匿名用户";
+
+    const time = document.createElement("time");
+    time.dateTime = reply.createdAt || "";
+    time.textContent = formatTimestamp(reply.createdAt);
+
+    const content = document.createElement("p");
+    content.className = "reply-content";
+    content.textContent = reply.content || "";
+
+    meta.append(nickname, time);
+    item.append(meta, content);
+    list.append(item);
+  });
+
+  return list;
 }
 
 async function parseJsonResponse(response) {

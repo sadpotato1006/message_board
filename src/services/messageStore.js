@@ -26,7 +26,8 @@ async function addMessage(messageInput, user) {
     username: user.username,
     nickname: user.nickname,
     content: messageInput.content,
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    replies: []
   };
 
   messages.push(newMessage);
@@ -48,10 +49,35 @@ async function editMessage(messageId, messageContent, userId) {
   }
 
   message.content = messageContent;
-  message.createdAt = new Date().toISOString();
+  message.updatedAt = new Date().toISOString();
   await writeMessages(messages);
 
   return message;
+}
+
+async function replyMessage(messageId, messageContent, user){
+  const messages = await readMessages();
+  const message = messages.find((message) => message.id === messageId);
+
+  if(!message){
+    return null;
+  }
+
+  if (!Array.isArray(message.replies)) {
+    message.replies = [];
+  }
+  const repliedMessage = {
+    id: createMessageId(),
+    userId: user.id,
+    username: user.username,
+    nickname: user.nickname,
+    content: messageContent,
+    createdAt: new Date().toISOString()
+  }
+  message.replies.push(repliedMessage);
+  await writeMessages(messages);
+  
+  return repliedMessage;
 }
 
 async function deleteMessage(id, ownerUserId) {
@@ -108,6 +134,7 @@ function normalizeStoredMessage(message) {
   const nickname = String(message.nickname || message.name || "匿名用户").trim();
   const userId = String(message.userId || "");
   const username = String(message.username || "");
+  const replies = Array.isArray(message.replies) ? message.replies : [];
 
   if (!id || !content) {
     return null;
@@ -119,7 +146,9 @@ function normalizeStoredMessage(message) {
     username,
     nickname: nickname || "匿名用户",
     content,
-    createdAt: normalizeDate(message.createdAt || message.timestamp || id)
+    createdAt: normalizeDate(message.createdAt || message.timestamp || id),
+    updatedAt: message.updatedAt ? normalizeDate(message.updatedAt) : "",
+    replies
   };
 }
 
@@ -147,6 +176,7 @@ function createMessageId() {
 module.exports = {
   addMessage,
   editMessage,
+  replyMessage,
   deleteMessage,
   ensureMessageStore,
   getMessages

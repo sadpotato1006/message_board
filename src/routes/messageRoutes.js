@@ -3,6 +3,7 @@ const rateLimit = require("express-rate-limit")
 const {
   addMessage,
   editMessage,
+  replyMessage,
   deleteMessage,
   getMessages
 } = require("../services/messageStore");
@@ -13,7 +14,7 @@ const router = express.Router();
 
 const messageLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
-  limit: 2,
+  limit: 60,
   message: {
     error: "发送消息过于频繁，请于一分钟后再试"
   },
@@ -65,6 +66,24 @@ router.put("/edit/:messageId", requireAuth, messageLimiter, asyncHandler(async (
 
   res.json({ message: editedMessage });
 }));
+
+router.post("/reply/:messageId", requireAuth, messageLimiter, asyncHandler(async (req, res)=>{
+  const result = validateMessageInput(req.body);
+  if (!result.isValid) {
+    return res.status(400).json({
+      error: "留言内容不符合要求",
+      errors: result.errors
+    });
+  }
+
+  const repliedMessage = await replyMessage(req.params.messageId, result.value.content, req.currentUser);
+
+  if (!repliedMessage) {
+    return res.status(404).json({ error: "没有找到这条留言" });
+  }
+
+  res.status(201).json({ reply: repliedMessage });
+}))
 
 router.delete("/:id", requireAuth, asyncHandler(async (req, res) => {
   const deletedMessage = await deleteMessage(req.params.id, req.currentUser.id);
